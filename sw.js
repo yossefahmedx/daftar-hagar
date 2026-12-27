@@ -1,5 +1,5 @@
-var C = 'hagar-v5';
-var CORE = ['./', './index.html', './app.css', './app.js', './data.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var C = 'hagar-v6';
+var CORE = ['./', './index.html', './app.css?v=6', './app.js?v=6', './data.js?v=6', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(C).then(function (c) { return c.addAll(CORE); }).catch(function () {}));
