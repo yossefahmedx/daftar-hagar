@@ -4,14 +4,14 @@
    ============================================================ */
 (function () {
   var S = window.SITE, MCQ = window.MCQ, TF = window.TF, CASES = window.CASES,
-      SUMMARY = window.SUMMARY, LESSONS = window.LESSONS || [];
+      SUMMARY = window.SUMMARY, LESSONS = window.LESSONS || [], ENTRIES = window.ENTRIES || [];
   var KEY = 'hagar-daftar-v1';
   var ST = load();
   var app = document.getElementById('app');
 
   function load() {
-    try { var d = JSON.parse(localStorage.getItem(KEY) || '{}'); d.mcq = d.mcq || {}; d.tf = d.tf || {}; return d; }
-    catch (e) { return { mcq: {}, tf: {} }; }
+    try { var d = JSON.parse(localStorage.getItem(KEY) || '{}'); d.mcq = d.mcq || {}; d.tf = d.tf || {}; d.entries = d.entries || {}; return d; }
+    catch (e) { return { mcq: {}, tf: {}, entries: {} }; }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
@@ -24,7 +24,8 @@
     star: '<path d="m12 3.6 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.8l5.9-.8z"/>',
     moon: '<path d="M20.4 14.6A8.6 8.6 0 1 1 9.4 3.6a7 7 0 0 0 11 11z"/>',
     sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/>',
-    back: '<path d="M15 5.5 8.5 12 15 18.5"/>'
+    back: '<path d="M15 5.5 8.5 12 15 18.5"/>',
+    pen: '<path d="M4 20h4.2L19 9.2a2.2 2.2 0 0 0 0-3.1l-1.1-1.1a2.2 2.2 0 0 0-3.1 0L4 15.8z"/><path d="m14.6 6.2 3.2 3.2"/>'
   };
   function ic(n, s) {
     s = s || 18;
@@ -56,9 +57,9 @@
       '</div>';
   }
   function tabs(active) {
-    var t = [['#/', 'الرئيسية', 'home', 'home'], ['#/lessons', 'الدروس', 'book', 'lessons'],
-             ['#/q', 'الأسئلة', 'quiz', 'q'], ['#/cases', 'الحالات', 'list', 'cases'],
-             ['#/summary', 'التلخيص', 'star', 'summary']];
+    var t = [['#/', 'الرئيسية', 'home', 'home'], ['#/entries', 'القيود', 'pen', 'entries'],
+             ['#/lessons', 'الدروس', 'book', 'lessons'], ['#/q', 'الأسئلة', 'quiz', 'q'],
+             ['#/cases', 'الحالات', 'list', 'cases'], ['#/summary', 'التلخيص', 'star', 'summary']];
     return '<nav class="tabs">' + t.map(function (x) {
       return '<button class="tab ' + (active === x[3] ? 'on' : '') + '" data-go="' + x[0] + '"><i>' + ic(x[2], 19) + '</i>' + x[1] + '</button>';
     }).join('') + '</nav>';
@@ -91,6 +92,8 @@
     if (p[0] === 'case') return caseView(p[1]);
     if (p[0] === 'summary') return summary();
     if (p[0] === 'lessons') return lessons();
+    if (p[0] === 'entries') return entries();
+    if (p[0] === 'entry') return entryView(p[1]);
     if (p[0] === 'lesson') return lessonView(p[1]);
     if (p[0] === 'exam') return p[1] === 'q' ? examQ() : p[1] === 'r' ? examResult() : examStart();
     return home();
@@ -121,6 +124,7 @@
       '</div>' +
 
       '<div class="card rise" style="--d:2" data-go="#/lessons"><div class="ic i1">' + ic('book', 18) + '</div><div><b>الدروس خطوة بخطوة</b><span>من القيد في اليومية لحد الميزانية، بخطوات مرقّمة وأمثلة محلولة بجداول.</span></div><div class="go">' + ic('back', 16) + '</div></div>' +
+      '<div class="card rise" style="--d:3" data-go="#/entries"><div class="ic i2">' + ic('pen', 18) + '</div><div><b>اكتبي القيد بنفسك</b><span>' + ENTRIES.length + ' عملية، تكتبي القيد والموقع يصحح ويقولك الطرف الغلط فين.</span></div><div class="go">' + ic('back', 16) + '</div></div>' +
       sitefoot();
 
     paint(topbar({ pct: p, right: 'جاوبتي ' + ans + ' من ' + TOTALQ, left: fresh ? 'لسه ما بدأتيش' : 'آخر وقفة: ' + esc(nx.label) }) +
@@ -363,6 +367,12 @@
     return isFinite(n) ? n : NaN;
   }
   function tryBox(l) {
+    if (!l.tryx && l.trylink) {
+      return '<div class="bgroup">تمارين القيود</div>' +
+        '<div class="step trybox"><div class="sh"><span class="n">✎</span><h2>اكتبي القيود بنفسك</h2></div>' +
+        '<div class="ans">' + esc(l.trylink) + '</div>' +
+        '<button class="primary" style="margin-top:12px" data-go="#/entries">روحي لقسم القيود</button></div>';
+    }
     var x = l.tryx || { groups: [] }, h = '<div class="bgroup">جرّب بنفسك</div>' +
       '<div class="step trybox"><div class="sh"><span class="n">✎</span><h2>حلّي بنفسك</h2></div>' +
       '<div class="ans">' + esc(l.tryq) + '</div>';
@@ -457,6 +467,199 @@
       '<main class="body">' + h + '</main>' + tabs('lessons'));
     var tb = document.getElementById('trybtn');
     if (tb) tb.onclick = function () { gradeTry(l); };
+  }
+
+  /* ---------------- 07 entries ---------------- */
+  function normAcc(v) {
+    return String(v == null ? '' : v)
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/ح\s*\/|ح\s*\.|\//g, ' ')
+      .replace(/[^\u0621-\u064A\s]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function accMatch(v, list) {
+    var n = normAcc(v);
+    if (!n) return false;
+    for (var i = 0; i < list.length; i++) if (normAcc(list[i]) === n) return true;
+    return false;
+  }
+  function expMissing(v, e) {
+    var n = normAcc(v), miss = [];
+    (e.need || []).forEach(function (g) {
+      var hit = false;
+      g.t.forEach(function (t) { if (normAcc(t) && n.indexOf(normAcc(t)) >= 0) hit = true; });
+      if (!hit) miss.push(g.l);
+    });
+    return miss;
+  }
+  function entriesDone() { var c = 0; ENTRIES.forEach(function (e) { if (ST.entries[e.id]) c++; }); return c; }
+  function sideLabel(list, dr) {
+    if (list.length > 1) return dr ? 'من مذكورين' : 'إلى مذكورين';
+    return dr ? 'من ح/' : 'إلى ح/';
+  }
+  function entLine(list, dr) {
+    return sideLabel(list, dr) + ' ' + list.map(function (x) { return esc(x.a[0]) + ' ' + num(x.v); }).join(' + ');
+  }
+  function entries() {
+    var done = entriesDone();
+    var body = '<h1 class="pt rise">القيود</h1>' +
+      '<p class="lead rise">العملية قدامك، واكتبي القيد بنفسك: مين المدين ومين الدائن وبكام، وسطر الشرح اللي بيتكتب تحت القيد. الموقع يصحح ويقولك الغلط فين.</p>' +
+      '<div class="step rise" style="--d:1"><div class="sh"><span class="n">' + done + '</span><h2>حليتي ' + done + ' من ' + ENTRIES.length + ' قيد صح</h2></div>' +
+        '<div class="sb"><i style="width:' + pct(done, ENTRIES.length) + '%"></i></div>' +
+        '<p class="enthint" style="margin-top:9px">لو العملية فيها أكتر من حساب في طرف واحد، دوسي «+ حساب» واكتبي كل حساب بمبلغه — والطرف بيتحول لوحده لـ «من مذكورين» أو «إلى مذكورين».</p></div>' +
+      ENTRIES.map(function (e, i) {
+        return '<button class="card rise" style="--d:' + Math.min(i + 2, 6) + '" data-go="#/entry/' + e.id + '">' +
+          '<div class="ic lnum">' + (i + 1) + '</div><div><b style="line-height:1.6">' + esc(e.op.length > 78 ? e.op.slice(0, 76) + '…' : e.op) + '</b>' +
+          '<span>' + (ST.entries[e.id] ? '✓ حليتيه صح' : 'اكتبي القيد' + (e.drL.length > 1 || e.crL.length > 1 ? ' · ' + (e.drL.length > 1 ? 'من' : 'إلى') + ' مذكورين' : '')) + '</span></div>' +
+          '<div class="go">' + ic('back', 16) + '</div></button>';
+      }).join('') + sitefoot();
+    paint(topbar({ title: 'القيود', sub: S.name, back: '#/', pct: pct(done, ENTRIES.length), left: 'حليتي ' + done, right: 'من ' + ENTRIES.length }) +
+      '<main class="body">' + body + '</main>' + tabs('entries'));
+  }
+  function entryView(id) {
+    var i = -1;
+    ENTRIES.forEach(function (e, k) { if (e.id === id) i = k; });
+    if (i < 0) return entries();
+    var e = ENTRIES[i], ES = { dr: [{ a: '', v: '' }], cr: [{ a: '', v: '' }] };
+    function sideHtml(side) {
+      var dr = side === 'dr';
+      return '<div class="sidegrp"><div class="sidehd"><b id="ent-' + side + '-hd">' + (dr ? 'من ح/ (مدين)' : 'إلى ح/ (دائن)') + '</b>' +
+        '<button class="addrow" data-add="' + side + '">+ حساب</button></div>' +
+        '<div id="ent-' + side + '-rows"></div>' +
+        '<div class="enttot" id="ent-' + side + '-tot"></div></div>';
+    }
+    var h = '<div class="qhead"><button class="chip" data-go="#/entries">كل القيود</button><span style="border:0;background:none;padding:0">قيد ' + (i + 1) + ' من ' + ENTRIES.length + '</span></div>' +
+      '<div class="qbox rise"><div class="qn">العملية</div><div class="qt">' + esc(e.op) + '</div></div>' +
+      '<div class="step rise" style="--d:1"><div class="sh"><span class="n">✎</span><h2>اكتبي القيد</h2></div>' +
+        sideHtml('dr') + sideHtml('cr') +
+        '<div class="entbal" id="ent-bal"></div>' +
+        '<label class="tfrow tfcol" style="margin-top:10px"><span>سطر الشرح (تحت القيد)</span><textarea id="ent-exp" class="tfin" rows="2" placeholder="ليه عملتي القيد ده؟ سطر واحد بكلامك" spellcheck="false"></textarea></label>' +
+        '<datalist id="acclist">' + (window.ACCN || []).map(function (a) { return '<option value="' + esc(a) + '"></option>'; }).join('') + '</datalist>' +
+        '<div class="enthint">أسماء الحسابات: الخزينة · المشتريات · المبيعات · المدينون · الدائنون · رأس المال · الأثاث · المرتبات · الإيجار · مردودات المبيعات · مردودات المشتريات</div>' +
+        '<button class="primary" id="entbtn" style="margin-top:12px">صحّحي القيد</button>' +
+        '<div id="entres" class="tryres" hidden></div>' +
+      '</div>' +
+      (i + 1 < ENTRIES.length ? '<button class="card" data-go="#/entry/' + ENTRIES[i + 1].id + '"><div class="ic i2">' + ic('back', 17) + '</div><div><b>القيد اللي بعده</b><span>قيد ' + (i + 2) + ' من ' + ENTRIES.length + '</span></div><div class="go">' + ic('back', 16) + '</div></button>' : '') +
+      sitefoot();
+    paint(topbar({ title: 'قيد', sub: S.name, back: '#/entries', pct: pct(entriesDone(), ENTRIES.length), left: 'حليتي ' + entriesDone(), right: 'من ' + ENTRIES.length }) +
+      '<main class="body">' + h + '</main>' + tabs('entries'));
+
+    function tot(side) {
+      var t = 0, any = false;
+      ES[side].forEach(function (r) { var n = parseNum(r.v); if (n !== null && !isNaN(n)) { t += n; any = true; } });
+      return any ? t : null;
+    }
+    function paintTot(side) {
+      var el = document.getElementById('ent-' + side + '-tot'), t = tot(side);
+      if (el) el.textContent = t === null ? '' : 'المجموع: ' + num(t);
+      var b = document.getElementById('ent-bal'), d = tot('dr'), c = tot('cr');
+      if (!b) return;
+      if (d === null || c === null) { b.textContent = ''; b.className = 'entbal'; return; }
+      if (Math.abs(d - c) < 0.5) { b.textContent = 'المدين ' + num(d) + ' = الدائن ' + num(c) + ' ✓'; b.className = 'entbal ok'; }
+      else { b.textContent = 'المدين ' + num(d) + ' ≠ الدائن ' + num(c) + ' — الطرفين لازم يتساووا'; b.className = 'entbal bad'; }
+    }
+    function renderSide(side) {
+      var box = document.getElementById('ent-' + side + '-rows');
+      box.innerHTML = ES[side].map(function (r, k) {
+        return '<div class="entrow">' +
+          '<input class="tfin acc" list="acclist" data-side="' + side + '" data-k="' + k + '" data-f="a" value="' + esc(r.a) + '" placeholder="اسم الحساب" autocomplete="off" spellcheck="false">' +
+          '<input class="tfin val" data-side="' + side + '" data-k="' + k + '" data-f="v" value="' + esc(r.v) + '" placeholder="المبلغ" inputmode="numeric" autocomplete="off">' +
+          (ES[side].length > 1 ? '<button class="rowdel" data-del="' + side + ':' + k + '">×</button>' : '') +
+          '</div>';
+      }).join('');
+      var hd = document.getElementById('ent-' + side + '-hd');
+      hd.textContent = ES[side].length > 1 ? (side === 'dr' ? 'من مذكورين (مدين)' : 'إلى مذكورين (دائن)') : (side === 'dr' ? 'من ح/ (مدين)' : 'إلى ح/ (دائن)');
+      paintTot(side);
+    }
+    renderSide('dr'); renderSide('cr');
+    var main = document.querySelector('main.body');
+    main.addEventListener('input', function (ev) {
+      var t = ev.target;
+      if (!t.dataset || !t.dataset.side) return;
+      ES[t.dataset.side][+t.dataset.k][t.dataset.f] = t.value;
+      t.classList.remove('good', 'bad', 'miss');
+      paintTot(t.dataset.side);
+    });
+    main.addEventListener('click', function (ev) {
+      var a = ev.target.closest('[data-add]');
+      if (a) {
+        var sd = a.dataset.add;
+        ES[sd].push({ a: '', v: '' });
+        renderSide(sd);
+        var ins = document.querySelectorAll('#ent-' + sd + '-rows .acc');
+        if (ins.length) ins[ins.length - 1].focus();
+        return;
+      }
+      var d = ev.target.closest('[data-del]');
+      if (d) {
+        var p = d.dataset.del.split(':');
+        if (ES[p[0]].length > 1) { ES[p[0]].splice(+p[1], 1); renderSide(p[0]); }
+      }
+    });
+    document.getElementById('entbtn').onclick = function () { gradeEntry(e, ES); };
+  }
+  function matchSide(rows, exp) {
+    var used = [], res = { ok: true, miss: [], amt: [], extra: [], filled: 0 };
+    rows.forEach(function (r) { if ((r.a || '').trim() || (r.v || '').trim()) res.filled++; });
+    exp.forEach(function (ex) {
+      var idx = -1;
+      for (var i = 0; i < rows.length; i++) { if (!used[i] && accMatch(rows[i].a, ex.a)) { idx = i; break; } }
+      if (idx < 0) { res.miss.push(ex); res.ok = false; }
+      else {
+        used[idx] = true;
+        var n = parseNum(rows[idx].v);
+        if (n === null || isNaN(n) || Math.abs(n - ex.v) > 0.5) { res.amt.push({ ex: ex, got: (rows[idx].v || '').trim() }); res.ok = false; }
+      }
+    });
+    rows.forEach(function (r, i) { if (!used[i] && ((r.a || '').trim() || (r.v || '').trim())) { res.extra.push(r); res.ok = false; } });
+    return res;
+  }
+  function gradeEntry(e, ES) {
+    var rowsDr = ES.dr.map(function (r) { return { a: r.a, v: r.v }; }), rowsCr = ES.cr.map(function (r) { return { a: r.a, v: r.v }; });
+    var exEl = document.getElementById('ent-exp'), ev = (exEl.value || '').trim();
+    var exMiss = expMissing(ev, e), exOk = ev !== '' && exMiss.length === 0;
+    exEl.classList.remove('good', 'bad', 'miss');
+    exEl.classList.add(exOk ? 'good' : (ev === '' ? 'miss' : 'bad'));
+    var D = matchSide(rowsDr, e.drL), C = matchSide(rowsCr, e.crL);
+    var swapped = matchSide(rowsDr, e.crL).ok && matchSide(rowsCr, e.drL).ok;
+    var res = document.getElementById('entres'), html;
+    var full = entLine(e.drL, true) + ' &nbsp;—&nbsp; ' + entLine(e.crL, false);
+    var totD = 0, totC = 0;
+    e.drL.forEach(function (x) { totD += x.v; }); e.crL.forEach(function (x) { totC += x.v; });
+    function sideMsgs(R, list, dr) {
+      var out = [], nm = sideLabel(list, dr), who = dr ? 'المدين' : 'الدائن';
+      if (R.filled === 0) { out.push('الطرف ' + who + ' (' + nm + '): لسه ما كتبتيهاش — الصح: <b>' + entLine(list, dr) + '</b>'); return out; }
+      R.miss.forEach(function (ex) { out.push('ناقص في ' + who + ': <b>ح/ ' + esc(ex.a[0]) + ' ' + num(ex.v) + '</b>'); });
+      R.amt.forEach(function (a) { out.push('مبلغ <b>' + esc(a.ex.a[0]) + '</b> في ' + who + ' غلط — الصح: <b>' + num(a.ex.v) + '</b>'); });
+      R.extra.forEach(function (r) { out.push('في ' + who + ' حساب زيادة مش من العملية: <b>' + esc((r.a || '').trim() || '(فاضي)') + '</b>' + (r.v ? ' ' + esc(r.v) : '')); });
+      return out;
+    }
+    if (D.ok && C.ok && exOk) {
+      ST.entries[e.id] = true; save();
+      html = '<div class="trok"><b>القيد صح ✓</b><div class="ans" style="margin-top:5px">' + full + '</div>' +
+        '<div class="ans" style="margin-top:4px">' + (e.drL.length > 1 || e.crL.length > 1 ? 'المدين ' + num(totD) + ' = الدائن ' + num(totC) + ' ✓' : 'الطرفين متساويين: ' + num(totD) + ' ✓') + '</div>' +
+        '<div class="ans" style="margin-top:4px"><b>سطر الشرح:</b> ' + esc(e.why) + '</div>' +
+        (e.note ? '<div class="ans" style="margin-top:4px"><b>ملحوظة:</b> ' + esc(e.note) + '</div>' : '') + '</div>';
+      var t = document.querySelector('.top .meta span:first-child');
+      if (t) t.textContent = 'حليتي ' + entriesDone();
+    } else {
+      var lines = [];
+      if (swapped) lines.push('<b>القيد مقلوب</b> — كتبتي المدين في خانة الدائن والعكس. الصح: ' + full);
+      else {
+        sideMsgs(D, e.drL, true).forEach(function (x) { lines.push(x); });
+        sideMsgs(C, e.crL, false).forEach(function (x) { lines.push(x); });
+      }
+      if (ev === '') lines.push('سطر الشرح: لسه ما كتبتيهاش — محتاج توضحي ' + esc((e.need || []).map(function (g) { return g.l; }).join('، و')));
+      else if (!exOk) lines.push('سطر الشرح ناقص — محتاج يوضّح ' + esc(exMiss.join('، و')));
+      html = '<div class="trbad"><b>لسه القيد مش مظبوط</b><ul class="trlist">' + lines.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+        '<div class="ans" style="margin-top:7px"><b>القيد الصح:</b> ' + full + '</div>' +
+        '<div class="ans" style="margin-top:4px"><b>سطر الشرح الصح:</b> ' + esc(e.why) + '</div>' +
+        (e.note ? '<div class="ans" style="margin-top:4px"><b>ملحوظة:</b> ' + esc(e.note) + '</div>' : '') + '</div>';
+    }
+    res.innerHTML = html;
+    res.removeAttribute('hidden');
   }
 
   /* ---------------- 04 summary ---------------- */

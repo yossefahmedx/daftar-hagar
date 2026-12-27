@@ -1,4 +1,4 @@
-var C = 'hagar-v4';
+var C = 'hagar-v5';
 var CORE = ['./', './index.html', './app.css', './app.js', './data.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();

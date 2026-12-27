@@ -226,3 +226,23 @@ select.tfin{appearance:none;background-image:none}
 .trlist{margin:6px 0 0;padding-inline-start:17px;font-size:11px;line-height:1.85}
 .trlist li{margin-bottom:2px}
 .trlist b{color:inherit}
+
+/* ---------- entries ---------- */
+.enthint{font-size:10px;color:var(--mute);line-height:1.8;margin-top:8px;padding:7px 9px;
+  background:var(--head);border:1px dashed var(--line);border-radius:9px}
+@media (max-width:430px){ .tab{font-size:9px;gap:2px} .tab i svg{width:17px;height:17px} }
+.tfrow.tfcol{display:block;margin-top:4px}
+.tfrow.tfcol>span{display:block;flex:none;margin-bottom:4px}
+textarea.tfin{display:block;width:100%;resize:none;min-height:58px;line-height:1.7;text-align:right}
+.sidegrp{border:1px solid var(--line);border-radius:11px;padding:9px 10px;margin-bottom:8px;background:var(--card)}
+.sidehd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sidehd b{font-size:11.5px;color:var(--ink2)}
+.addrow{font-family:inherit;font-size:10.5px;padding:4px 9px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--accent);cursor:pointer}
+.entrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.entrow .acc{flex:1.35}
+.entrow .val{flex:1}
+.rowdel{flex:0 0 26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--bg2);color:var(--mute);font-size:14px;line-height:1;cursor:pointer;font-family:inherit}
+.enttot{font-size:10.5px;color:var(--mute);text-align:left;padding-inline-start:2px}
+.entbal{font-size:10.5px;margin-top:2px;min-height:14px;color:var(--mute)}
+.entbal.ok{color:var(--ok-i)}
+.entbal.bad{color:#b4402f}
