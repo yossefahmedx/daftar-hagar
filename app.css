@@ -185,3 +185,44 @@ tr.tot td{font-weight:700;background:var(--head)}
 .tbl tr.sub td{font-size:11px;color:var(--ink2);border-bottom:1px solid var(--line)}
 .tbl table table td{border-bottom:1px solid var(--line2)}
 .tbl table table tr:last-child td{border-bottom:0}
+
+/* ---------- lessons ---------- */
+.lead2{font-size:11.5px;color:var(--mute);line-height:1.85;margin:0 2px 9px}
+.steps{margin:0;padding-inline-start:19px;font-size:12px;line-height:1.95;color:var(--ink2)}
+.steps li{margin-bottom:5px;padding-inline-start:3px}
+.steps li::marker{color:var(--accent);font-weight:700}
+.card .ic.lnum{font-size:15px;font-weight:700;background:var(--accent);color:#fff}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ltbl table{font-size:11.5px;min-width:100%}
+.ltbl th{font-size:10px;white-space:nowrap;padding:7px 8px}
+.ltbl td{padding:7px 8px}
+.ltbl td.num{font-size:11px}
+.ltbl .cap{font-size:11px;padding:9px 11px}
+.tacct th{text-align:center;background:var(--head);padding:6px 8px}
+.tacct td{font-size:10.5px;padding:6px 7px}
+.tacct td.dt{font-size:9.5px;color:var(--mute);white-space:nowrap;width:34px;padding-inline:4px}
+.tacct td.num{font-size:10.5px}
+.tacct tr:last-child td{border-bottom:0}
+@media (max-width:380px){ .tab{font-size:9px} .ltbl table{font-size:11px} }
+
+/* ---------- interactive exercise ---------- */
+.trybox .tft{font-size:11px;color:var(--ink2);line-height:1.7;margin:9px 0 7px;padding:7px 9px;
+  background:var(--head);border:1px solid var(--line);border-radius:9px}
+.tfgroup{margin-bottom:2px}
+.tfrow{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.tfrow>span{flex:0 0 108px;font-size:11.5px;color:var(--ink2)}
+.tfin{flex:1;min-width:0;font-family:inherit;font-size:12.5px;padding:8px 10px;border-radius:9px;
+  border:1.5px solid var(--line);background:var(--surface);color:var(--ink);text-align:right}
+select.tfin{appearance:none;background-image:none}
+.tfin:focus{outline:0;border-color:var(--accent)}
+.tfin.good{border-color:var(--ok);background:var(--ok-l)}
+.tfin.bad{border-color:#c0392b;background:#fdecea}
+.tfin.miss{border-color:var(--gold);background:var(--flag)}
+[data-theme="dark"] .tfin.bad{background:#3a1c1a}
+.tryres{margin-top:10px}
+.trok{background:var(--ok-l);color:var(--ok-i);border:1px solid var(--ok);border-radius:11px;padding:10px 12px;font-size:11.5px;line-height:1.8}
+.trbad{background:#fdecea;color:#7d2b22;border:1px solid #e6b4ad;border-radius:11px;padding:10px 12px;font-size:11.5px;line-height:1.8}
+[data-theme="dark"] .trbad{background:#3a1c1a;color:#f3c9c4;border-color:#6b2f28}
+.trlist{margin:6px 0 0;padding-inline-start:17px;font-size:11px;line-height:1.85}
+.trlist li{margin-bottom:2px}
+.trlist b{color:inherit}

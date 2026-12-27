@@ -4,7 +4,7 @@
    ============================================================ */
 (function () {
   var S = window.SITE, MCQ = window.MCQ, TF = window.TF, CASES = window.CASES,
-      SUMMARY = window.SUMMARY;
+      SUMMARY = window.SUMMARY, LESSONS = window.LESSONS || [];
   var KEY = 'hagar-daftar-v1';
   var ST = load();
   var app = document.getElementById('app');
@@ -56,8 +56,9 @@
       '</div>';
   }
   function tabs(active) {
-    var t = [['#/', 'الرئيسية', 'home', 'home'], ['#/q', 'الأسئلة', 'quiz', 'q'],
-             ['#/cases', 'الحالات', 'list', 'cases'], ['#/summary', 'التلخيص', 'star', 'summary']];
+    var t = [['#/', 'الرئيسية', 'home', 'home'], ['#/lessons', 'الدروس', 'book', 'lessons'],
+             ['#/q', 'الأسئلة', 'quiz', 'q'], ['#/cases', 'الحالات', 'list', 'cases'],
+             ['#/summary', 'التلخيص', 'star', 'summary']];
     return '<nav class="tabs">' + t.map(function (x) {
       return '<button class="tab ' + (active === x[3] ? 'on' : '') + '" data-go="' + x[0] + '"><i>' + ic(x[2], 19) + '</i>' + x[1] + '</button>';
     }).join('') + '</nav>';
@@ -89,6 +90,8 @@
     if (p[0] === 'cases') return cases();
     if (p[0] === 'case') return caseView(p[1]);
     if (p[0] === 'summary') return summary();
+    if (p[0] === 'lessons') return lessons();
+    if (p[0] === 'lesson') return lessonView(p[1]);
     if (p[0] === 'exam') return p[1] === 'q' ? examQ() : p[1] === 'r' ? examResult() : examStart();
     return home();
   }
@@ -107,7 +110,7 @@
       '<div class="hero rise">' +
         '<div class="ring" style="background:conic-gradient(var(--accent) ' + p + '%, var(--line) 0)"><div>' + p + '%<small>إجابة صح من ' + TOTALQ + '</small></div></div>' +
         '<div><h1>' + (fresh ? 'ابدئي من أول سؤال' : 'كمّلي من مكانك') + '</h1>' +
-        '<p>' + (fresh ? 'المنهج كله هنا: ' + MCQ.length + ' اختيار من متعدد، ' + TF.length + ' صح أو خطأ، و' + CASES.length + ' حالات محلولة.' : 'جاوبتي ' + ans + ' من ' + TOTALQ + '، وصح ' + cor + '.') + '</p>' +
+        '<p>' + (fresh ? 'المنهج كله هنا: ' + MCQ.length + ' اختيار من متعدد، ' + TF.length + ' صح أو خطأ، و' + CASES.length + ' حالات محلولة، و' + LESSONS.length + ' دروس خطوة بخطوة.' : 'جاوبتي ' + ans + ' من ' + TOTALQ + '، وصح ' + cor + '.') + '</p>' +
         '<div class="nx">◈ ' + esc(nx.label) + '</div></div></div>' +
 
       '<div class="tiles rise" style="--d:1">' +
@@ -117,7 +120,7 @@
         tile('exam', 'امتحان', 'سريع أو كامل', -1, 'quiz', 'i4') +
       '</div>' +
 
-      '<div class="card rise" style="--d:2" data-go="#/summary"><div class="ic i1">' + ic('star', 18) + '</div><div><b>كل المنهج مكتوب بكلامنا</b><span>قواعد المتاجرة والأرباح والخسائر والمركز المالي والخصومات والمخزون، كل قاعدة في سطر.</span></div><div class="go">' + ic('back', 16) + '</div></div>' +
+      '<div class="card rise" style="--d:2" data-go="#/lessons"><div class="ic i1">' + ic('book', 18) + '</div><div><b>الدروس خطوة بخطوة</b><span>من القيد في اليومية لحد الميزانية، بخطوات مرقّمة وأمثلة محلولة بجداول.</span></div><div class="go">' + ic('back', 16) + '</div></div>' +
       sitefoot();
 
     paint(topbar({ pct: p, right: 'جاوبتي ' + ans + ' من ' + TOTALQ, left: fresh ? 'لسه ما بدأتيش' : 'آخر وقفة: ' + esc(nx.label) }) +
@@ -321,6 +324,139 @@
 
     paint(topbar({ title: c.title.split('—')[0].trim(), sub: S.name, back: '#/cases', pct: 0, bar: false }) +
       '<main class="body">' + h + '</main>' + tabs('cases'));
+  }
+
+  /* ---------------- 05 lessons ---------------- */
+  function numCell(t, i) { return t.num && t.num.indexOf(i) >= 0; }
+  function tbl(t) {
+    var head = '<tr>' + t.cols.map(function (c, i) {
+      return '<th' + (numCell(t, i) ? ' class="num"' : '') + '>' + esc(c) + '</th>';
+    }).join('') + '</tr>';
+    var body = t.rows.map(function (row) {
+      var cells = row.r || row, tot = row.tot ? ' class="tot"' : '';
+      return '<tr' + tot + '>' + cells.map(function (c, i) {
+        return '<td' + (numCell(t, i) ? ' class="num"' : '') + '>' + esc(c) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    return '<div class="tbl ltbl"><div class="cap">' + esc(t.title) + '</div>' +
+      '<div class="tw"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+      (t.hint ? '<div class="hint">' + esc(t.hint) + '</div>' : '') + '</div>';
+  }
+  function ta(t) {
+    var rows = Math.max(t.dr.length, t.cr.length), h = '';
+    for (var i = 0; i < rows; i++) {
+      var d = t.dr[i] || ['', '', ''], c = t.cr[i] || ['', '', ''];
+      h += '<tr><td class="dt">' + esc(d[0]) + '</td><td>' + esc(d[1]) + '</td><td class="num">' + esc(d[2]) + '</td>' +
+        '<td class="dt">' + esc(c[0]) + '</td><td>' + esc(c[1]) + '</td><td class="num">' + esc(c[2]) + '</td></tr>';
+    }
+    return '<div class="tbl ltbl"><div class="cap">' + esc(t.title) + '</div>' +
+      '<div class="tw"><table class="tacct"><thead><tr><th colspan="3">مدين</th><th colspan="3">دائن</th></tr></thead><tbody>' + h + '</tbody></table></div>' +
+      '<div class="hint">' + esc(t.bal) + '</div></div>';
+  }
+  var ACCOUNTS = ['الخزينة','المدينون','الدائنون','المبيعات','المشتريات','مردودات المبيعات','مردودات المشتريات','رأس المال','الأثاث','المرتبات','الإيجار'];
+  function parseNum(v) {
+    var map = { '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9' };
+    var t = String(v == null ? '' : v).replace(/[٠-٩۰-۹]/g, function (c) { return map[c] || c; })
+      .replace(/[,\u060C\s]/g, '').replace(/جنيه|جنية|ج\.م/g, '');
+    if (t === '') return null;
+    var n = Number(t);
+    return isFinite(n) ? n : NaN;
+  }
+  function tryBox(l) {
+    var x = l.tryx || { groups: [] }, h = '<div class="bgroup">جرّب بنفسك</div>' +
+      '<div class="step trybox"><div class="sh"><span class="n">✎</span><h2>حلّي بنفسك</h2></div>' +
+      '<div class="ans">' + esc(l.tryq) + '</div>';
+    if (x.table) h += tbl(x.table);
+    x.groups.forEach(function (g, gi) {
+      h += '<div class="tfgroup"><div class="tft">' + esc(g.title) + '</div>';
+      g.fields.forEach(function (f, fi) {
+        var id = 'tf-' + gi + '-' + fi;
+        if (f.type === 'sel') {
+          h += '<label class="tfrow"><span>' + esc(f.label) + '</span><select id="' + id + '" class="tfin">' +
+            '<option value="">اختاري</option>' +
+            (f.opts || ACCOUNTS).map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('') +
+            '</select></label>';
+        } else {
+          h += '<label class="tfrow"><span>' + esc(f.label) + '</span><input id="' + id + '" class="tfin" type="text" inputmode="numeric" placeholder="الرقم" autocomplete="off"></label>';
+        }
+      });
+      h += '</div>';
+    });
+    h += '<button class="primary" id="trybtn" style="margin-top:12px">صحّحي إجاباتي</button>' +
+      '<div id="tryres" class="tryres" hidden></div></div>';
+    return h;
+  }
+  function gradeTry(l) {
+    var x = l.tryx, total = 0, right = 0, wrong = [], res = document.getElementById('tryres');
+    x.groups.forEach(function (g, gi) {
+      g.fields.forEach(function (f, fi) {
+        total++;
+        var el = document.getElementById('tf-' + gi + '-' + fi), raw = (el.value || '').trim();
+        el.classList.remove('good', 'bad', 'miss');
+        var good = false;
+        if (f.type === 'sel') good = raw === f.a;
+        else { var n = parseNum(raw); good = n !== null && !isNaN(n) && Math.abs(n - f.a) < 0.5; }
+        if (raw === '') { el.classList.add('miss'); wrong.push({ f: f, miss: true }); }
+        else if (!good) { el.classList.add('bad'); wrong.push({ f: f, miss: false }); }
+        else { el.classList.add('good'); right++; }
+      });
+    });
+    var html;
+    if (right === total) {
+      html = '<div class="trok"><b>صح، كل حاجة مظبوطة ✓</b>' +
+        '<div class="ans" style="margin-top:5px">' + (l.trya || []).map(esc).join('<br>') + '</div></div>';
+    } else {
+      var left = total - right;
+      html = '<div class="trbad"><b>لسه ' + left + ' ' + (left === 1 ? 'حاجة محتاجة تعديل' : 'حاجات محتاجة تعديل') + '</b>' +
+        '<ul class="trlist">' + wrong.map(function (w) {
+          var val = w.f.type === 'sel' ? w.f.a : num(w.f.a);
+          return '<li><span>' + esc(w.f.label) + '</span> ' + (w.miss ? 'لسه ما كتبتيهاش' : 'غلط') +
+            ' — الصح: <b>' + esc(String(val)) + '</b></li>';
+        }).join('') + '</ul>' +
+        '<div class="ans" style="margin-top:7px">' + (l.trya || []).map(esc).join('<br>') + '</div></div>';
+    }
+    res.innerHTML = html;
+    res.removeAttribute('hidden');
+  }
+
+  function lessons() {
+    var body = '<h1 class="pt rise">الدروس</h1>' +
+      '<p class="lead rise">من القيد في اليومية لحد المركز المالي، خطوة خطوة، وبنفس الأرقام في كل درس.</p>' +
+      '<div class="card rise" style="--d:1" data-go="#/lesson/' + LESSONS[0].id + '"><div class="ic i1">' + ic('book', 18) + '</div><div><b>مثال واحد طول الطريق</b><span>منشأة النور: 12 عملية، وبنمشي بيها من اليومية للأستاذ لميزان المراجعة للقوائم.</span></div><div class="go">' + ic('back', 16) + '</div></div>' +
+      '<div class="bgroup">الدروس</div>' +
+      LESSONS.map(function (l, i) {
+        return '<button class="card rise" style="--d:' + (i + 2) + '" data-go="#/lesson/' + l.id + '">' +
+          '<div class="ic lnum">' + (i + 1) + '</div><div><b>' + esc(l.title) + '</b><span>' + esc(l.sub) + '</span></div>' +
+          '<div class="go">' + ic('back', 16) + '</div></button>';
+      }).join('') + sitefoot();
+    paint(topbar({ title: 'الدروس', sub: S.name, back: '#/', pct: 0, bar: false }) +
+      '<main class="body">' + body + '</main>' + tabs('lessons'));
+  }
+  function lessonView(id) {
+    var i = -1;
+    LESSONS.forEach(function (l, k) { if (l.id === id) i = k; });
+    if (i < 0) return lessons();
+    var l = LESSONS[i], ex = l.example;
+    var h = '<div class="qhead"><button class="chip" data-go="#/lessons">كل الدروس</button><span>درس ' + (i + 1) + ' من ' + LESSONS.length + '</span></div>' +
+      '<h1 class="pt rise">' + esc(l.title) + '</h1>' +
+      '<div class="why rise"><b>الفكرة في سطرين</b>' + esc(l.idea) + '</div>' +
+      '<div class="step rise"><div class="sh"><span class="n">١</span><h2>الخطوات</h2></div>' +
+        '<ol class="steps">' + l.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' +
+      '<div class="bgroup">مثال محلول</div>' +
+      '<p class="lead2">' + esc(ex.intro) + '</p>' +
+      (ex.tas ? ex.tas.map(ta).join('') : '') +
+      (ex.tables ? ex.tables.map(tbl).join('') : '') +
+      (ex.walk ? ex.walk.map(function (w) {
+        return '<div class="step"><div class="sh"><span class="n">؟</span><h2>' + esc(w.t) + '</h2></div><div class="ans">' + esc(w.d) + '</div></div>';
+      }).join('') : '') +
+      (ex.notes ? '<div class="why" style="margin-top:2px"><b>خدي بالك</b>' + ex.notes.map(esc).join('<br>') + '</div>' : '') +
+      tryBox(l) +
+      (i + 1 < LESSONS.length ? '<button class="card" data-go="#/lesson/' + LESSONS[i + 1].id + '"><div class="ic i2">' + ic('back', 17) + '</div><div><b>الدرس اللي بعده</b><span>' + esc(LESSONS[i + 1].title) + '</span></div><div class="go">' + ic('back', 16) + '</div></button>' : '') +
+      sitefoot();
+    paint(topbar({ title: l.title, sub: S.name, back: '#/lessons', pct: 0, bar: false }) +
+      '<main class="body">' + h + '</main>' + tabs('lessons'));
+    var tb = document.getElementById('trybtn');
+    if (tb) tb.onclick = function () { gradeTry(l); };
   }
 
   /* ---------------- 04 summary ---------------- */
